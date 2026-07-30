@@ -1,0 +1,95 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Dwarf3MediaManager.App.ViewModels;
+
+namespace Dwarf3MediaManager.App.Views;
+
+/// <summary>
+/// Interaction logic for LibraryView.xaml
+/// </summary>
+public partial class LibraryView : UserControl
+{
+    public LibraryView()
+    {
+        InitializeComponent();
+    }
+
+    private void StarButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: LibrarySessionItemViewModel item } element ||
+            element.Tag is not string tagText ||
+            !int.TryParse(tagText, out var clickedStar))
+        {
+            return;
+        }
+
+        // Clicking the star that already matches the current rating clears it back to zero.
+        item.Rating = item.Rating == clickedStar ? 0 : clickedStar;
+    }
+
+    private void Thumbnail_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: LibrarySessionItemViewModel item })
+        {
+            return;
+        }
+
+        var path = item.ResolveFullImagePath();
+        if (path is null || !File.Exists(path))
+        {
+            return;
+        }
+
+        new ImagePreviewWindow(path, item.TargetName) { Owner = Window.GetWindow(this) }.Show();
+    }
+
+    private void TagChip_DeleteClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: LibrarySessionItemViewModel item } chip &&
+            chip is System.Windows.Controls.ContentControl { Content: string tag })
+        {
+            item.RemoveTag(tag);
+        }
+    }
+
+    private void TagInput_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter ||
+            sender is not TextBox { DataContext: LibrarySessionItemViewModel item } textBox)
+        {
+            return;
+        }
+
+        item.AddTag(textBox.Text);
+        textBox.Text = string.Empty;
+    }
+
+    private void AstroBinButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: LibrarySessionItemViewModel item })
+        {
+            return;
+        }
+
+        // We don't have AstroBin API credentials wired up, so this opens the upload page and
+        // reveals the session folder instead of actually uploading — a manual-drag-and-drop
+        // shortcut rather than a real integration.
+        TryStart(item.Session.ImportedPath);
+        TryStart("https://app.astrobin.com/");
+    }
+
+    private static void TryStart(string target)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+        }
+        catch
+        {
+            // Best-effort convenience action — nothing to recover if the shell can't open it.
+        }
+    }
+}

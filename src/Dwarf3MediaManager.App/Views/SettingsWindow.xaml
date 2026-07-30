@@ -1,0 +1,53 @@
+<Window x:Class="Dwarf3MediaManager.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        mc:Ignorable="d"
+        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+        TextElement.FontSize="13"
+        Background="{DynamicResource MaterialDesignPaper}"
+        FontFamily="{materialDesign:MaterialDesignFont}"
+        Title="Settings" Height="280" Width="560"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource MaterialDesignOutlinedButton}"
+                        Margin="8,0,0,0" Command="{Binding BrowseAlbumPathCommand}">
+                    <materialDesign:PackIcon Kind="FolderOpen"/>
+                </Button>
+                <TextBox Text="{Binding AlbumPath, UpdateSourceTrigger=PropertyChanged}"
+                         materialDesign:HintAssist.Hint="Album folder"
+                         materialDesign:HintAssist.HelperText="Where imported sessions and the catalog database live"
+                         Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+            </DockPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource MaterialDesignOutlinedButton}"
+                        Margin="8,0,0,0" Command="{Binding BrowseDevicePathCommand}">
+                    <materialDesign:PackIcon Kind="FolderOpen"/>
+                </Button>
+                <TextBox Text="{Binding DevicePath, UpdateSourceTrigger=PropertyChanged}"
+                         materialDesign:HintAssist.Hint="Device folder (optional)"
+                         materialDesign:HintAssist.HelperText="Leave blank to auto-detect a connected Dwarf3 drive"
+                         Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+            </DockPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="CANCEL" Style="{StaticResource MaterialDesignFlatButton}" Margin="0,0,8,0" Click="Cancel_Click"/>
+            <Button Content="SAVE" Style="{StaticResource MaterialDesignRaisedButton}" IsDefault="True" Click="Save_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
