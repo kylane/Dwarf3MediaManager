@@ -40,3 +40,6 @@ publish/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Dev screenshot of the running app (regenerated each build+run cycle)
+/Dwarf3MediaManager.png

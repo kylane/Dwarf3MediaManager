@@ -39,6 +39,29 @@ public static partial class Dwarf3SessionScanner
         return Directory.Exists(astronomyPath) ? astronomyPath : root;
     }
 
+    /// <summary>
+    /// Folder names (== dedup keys) present at a device root, without the full per-session parse
+    /// <see cref="ScanAsync"/> does — just enough to check "is this session still on the device?"
+    /// cheaply from the Library tab without re-reading every file on every load.
+    /// </summary>
+    public static IEnumerable<string> GetDedupKeysOnDevice(string root)
+    {
+        var sessionsRoot = ResolveSessionsRoot(root);
+        if (!Directory.Exists(sessionsRoot))
+        {
+            yield break;
+        }
+
+        foreach (var dir in Directory.EnumerateDirectories(sessionsRoot))
+        {
+            var folderName = Path.GetFileName(dir);
+            if (FolderNameRegex().Match(folderName).Success)
+            {
+                yield return folderName;
+            }
+        }
+    }
+
     public static Task<List<ScannedSession>> ScanAsync(string root, CancellationToken ct = default) =>
         Task.Run(async () =>
         {

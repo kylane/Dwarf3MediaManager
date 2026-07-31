@@ -28,6 +28,7 @@
 
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
             <helpers:RatingToStarKindConverter x:Key="RatingToStarKindConverter"/>
+            <helpers:WidthToColumnsConverter x:Key="WidthToColumnsConverter"/>
 
             <Style x:Key="StarButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignIconButton}">
                 <Setter Property="Width" Value="26"/>

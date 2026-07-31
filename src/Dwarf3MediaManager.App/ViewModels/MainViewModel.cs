@@ -26,31 +26,32 @@ public partial class MainViewModel : ObservableObject
     private DeviceViewModel _device;
 
     [ObservableProperty]
-    private TargetsViewModel _targets;
+    private BitmapImage? _backgroundImage;
 
     [ObservableProperty]
-    private BitmapImage? _backgroundImage;
+    private bool _isPreviewOpen;
+
+    [ObservableProperty]
+    private BitmapImage? _previewImage;
+
+    [ObservableProperty]
+    private string? _previewTitle;
 
     public MainViewModel(SettingsService settingsService)
     {
         _settingsService = settingsService;
         Settings = settingsService.Load();
-        BackgroundImage = BackgroundImagePicker.PickRandom();
+        BackgroundImage = BackgroundImagePicker.PickRandom(Settings.AlbumPath);
 
         var (repository, importer) = BuildServices(Settings);
-        Library = new LibraryViewModel(repository, () => Settings.AlbumPath);
+        Library = new LibraryViewModel(repository, () => Settings);
         Device = new DeviceViewModel(repository, importer, () => Settings);
-        Targets = new TargetsViewModel(repository);
         WireEvents();
     }
 
     private void WireEvents()
     {
-        Device.SessionsImported += async () =>
-        {
-            await Library.LoadCommand.ExecuteAsync(null);
-            await Targets.LoadCommand.ExecuteAsync(null);
-        };
+        Device.SessionsImported += async () => await Library.LoadCommand.ExecuteAsync(null);
     }
 
     [RelayCommand]
@@ -58,8 +59,32 @@ public partial class MainViewModel : ObservableObject
     {
         await Library.LoadCommand.ExecuteAsync(null);
         await Device.RefreshCommand.ExecuteAsync(null);
-        await Targets.LoadCommand.ExecuteAsync(null);
     }
+
+    /// <summary>Opens the in-window preview overlay for the given full-resolution image.</summary>
+    public void OpenPreview(string imagePath, string title)
+    {
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit();
+        bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.UriSource = new Uri(imagePath, UriKind.Absolute);
+        bitmap.EndInit();
+        bitmap.Freeze();
+
+        PreviewImage = bitmap;
+        PreviewTitle = title;
+        IsPreviewOpen = true;
+    }
+
+    [RelayCommand]
+    private void ClosePreview()
+    {
+        IsPreviewOpen = false;
+        PreviewImage = null;
+    }
+
+    [RelayCommand]
+    private void RefreshBackground() => BackgroundImage = BackgroundImagePicker.PickRandom(Settings.AlbumPath);
 
     [RelayCommand]
     private void OpenSettings()
@@ -78,9 +103,8 @@ public partial class MainViewModel : ObservableObject
         Settings = newSettings;
 
         var (repository, importer) = BuildServices(newSettings);
-        Library = new LibraryViewModel(repository, () => Settings.AlbumPath);
+        Library = new LibraryViewModel(repository, () => Settings);
         Device = new DeviceViewModel(repository, importer, () => Settings);
-        Targets = new TargetsViewModel(repository);
         WireEvents();
 
         _ = InitializeAsync();

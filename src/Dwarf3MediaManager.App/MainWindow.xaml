@@ -13,7 +13,7 @@
         Background="{DynamicResource MaterialDesignPaper}"
         FontFamily="{materialDesign:MaterialDesignFont}"
         Title="Dwarf3 Media Manager" Height="720" Width="1180"
-        Loaded="Window_Loaded">
+        Loaded="Window_Loaded" PreviewKeyDown="Window_PreviewKeyDown">
     <Grid>
         <Image Source="{Binding BackgroundImage}" Stretch="UniformToFill"/>
         <Rectangle Fill="#66000000"/>
@@ -22,6 +22,11 @@
             <Border DockPanel.Dock="Top" Background="#BF000000" Padding="16,12"
                     CornerRadius="6" Margin="0,0,0,16">
                 <DockPanel TextElement.Foreground="White">
+                    <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource MaterialDesignIconButton}"
+                            Foreground="White" Command="{Binding RefreshBackgroundCommand}"
+                            ToolTip="Shuffle background image">
+                        <materialDesign:PackIcon Kind="Earth" Width="20" Height="20"/>
+                    </Button>
                     <Button DockPanel.Dock="Right" Style="{StaticResource MaterialDesignFlatButton}"
                             Foreground="White" Command="{Binding OpenSettingsCommand}">
                         <StackPanel Orientation="Horizontal">
@@ -50,13 +55,26 @@
                             <views:DeviceView DataContext="{Binding Device}"/>
                         </Border>
                     </TabItem>
-                    <TabItem Header="TARGETS">
-                        <Border Background="#1A000000">
-                            <views:TargetsView DataContext="{Binding Targets}"/>
-                        </Border>
-                    </TabItem>
                 </TabControl>
             </materialDesign:Card>
         </DockPanel>
+
+        <Grid Visibility="{Binding IsPreviewOpen, Converter={StaticResource BoolToVis}}"
+              Background="#F0000000" MouseLeftButtonDown="PreviewOverlay_MouseLeftButtonDown">
+            <Image Source="{Binding PreviewImage}" Stretch="Uniform" Margin="40"/>
+
+            <Border VerticalAlignment="Top" HorizontalAlignment="Left" Background="#BF000000"
+                    CornerRadius="4" Padding="14,8" Margin="20">
+                <TextBlock Text="{Binding PreviewTitle}" Foreground="White" FontSize="15" FontWeight="Medium"/>
+            </Border>
+
+            <Button VerticalAlignment="Top" HorizontalAlignment="Right" Margin="20"
+                    Style="{StaticResource MaterialDesignIconButton}" Command="{Binding ClosePreviewCommand}">
+                <materialDesign:PackIcon Kind="Close" Foreground="White" Width="24" Height="24"/>
+            </Button>
+
+            <TextBlock VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="20"
+                       Text="Click anywhere or press Esc to close" Foreground="White" Opacity="0.6" FontSize="12"/>
+        </Grid>
     </Grid>
 </Window>

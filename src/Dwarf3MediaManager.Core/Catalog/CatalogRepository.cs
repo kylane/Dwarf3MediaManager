@@ -29,6 +29,10 @@ public class CatalogRepository(DbContextOptions<Dwarf3DbContext> options)
         }
         else
         {
+            // Id is the primary key — EF Core refuses to let SetValues change it, so the
+            // incoming (unsaved, Id-less) session has to inherit the existing row's Id before
+            // its other fields get copied over.
+            session.Id = existing.Id;
             db.Entry(existing).CurrentValues.SetValues(session);
         }
 
@@ -70,6 +74,21 @@ public class CatalogRepository(DbContextOptions<Dwarf3DbContext> options)
         }
 
         session.TagsRaw = tagsRaw;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Removes catalog rows by id — used to prune sessions whose folder no longer exists on disk.</summary>
+    public async Task DeleteSessionsAsync(IEnumerable<int> sessionIds, CancellationToken ct = default)
+    {
+        var ids = sessionIds.ToList();
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
+        await using var db = new Dwarf3DbContext(options);
+        var toRemove = await db.Sessions.Where(s => ids.Contains(s.Id)).ToListAsync(ct);
+        db.Sessions.RemoveRange(toRemove);
         await db.SaveChangesAsync(ct);
     }
 

@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Dwarf3MediaManager.App.Helpers;
 using Dwarf3MediaManager.App.ViewModels;
 
 namespace Dwarf3MediaManager.App.Views;
@@ -43,7 +44,10 @@ public partial class LibraryView : UserControl
             return;
         }
 
-        new ImagePreviewWindow(path, item.TargetName) { Owner = Window.GetWindow(this) }.Show();
+        if (Window.GetWindow(this) is MainWindow { DataContext: MainViewModel mainViewModel })
+        {
+            mainViewModel.OpenPreview(path, item.TargetName);
+        }
     }
 
     private void TagChip_DeleteClick(object sender, RoutedEventArgs e)
@@ -79,6 +83,33 @@ public partial class LibraryView : UserControl
         // shortcut rather than a real integration.
         TryStart(item.Session.ImportedPath);
         TryStart("https://app.astrobin.com/");
+    }
+
+    private void RevealInExplorer_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: LibrarySessionItemViewModel item })
+        {
+            return;
+        }
+
+        // A bare "explorer.exe /select" here would silently ignore a target that doesn't exist
+        // and fall back to the user's Home folder instead — surface that as a clear message
+        // rather than letting the app appear to randomly jump to an unrelated folder.
+        if (!Directory.Exists(item.Session.ImportedPath))
+        {
+            if (DataContext is LibraryViewModel libraryViewModel)
+            {
+                libraryViewModel.ErrorMessage =
+                    $"Can't find \"{item.Session.DedupKey}\" on disk — its folder may have been moved, renamed, or replaced by a later capture.";
+            }
+
+            return;
+        }
+
+        // Opens the album folder with this session's subfolder pre-selected and scrolled into
+        // view, rather than navigating into it — lets the user see it in context among the rest
+        // of the library.
+        ShellFolderSelector.SelectInExplorer(item.Session.ImportedPath);
     }
 
     private static void TryStart(string target)

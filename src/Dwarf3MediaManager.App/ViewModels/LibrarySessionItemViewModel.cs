@@ -14,6 +14,9 @@ public partial class LibrarySessionItemViewModel : ObservableObject
     public BitmapImage? Thumbnail { get; }
     public ObservableCollection<string> Tags { get; }
 
+    /// <summary>True when a folder matching this session's dedup key is still present on a connected Dwarf3.</summary>
+    public bool IsStillOnDevice { get; }
+
     [ObservableProperty]
     private int _rating;
 
@@ -23,9 +26,10 @@ public partial class LibrarySessionItemViewModel : ObservableObject
     /// <summary>Raised whenever the user adds/removes a tag, so the owner can persist it.</summary>
     public event Action<LibrarySessionItemViewModel>? TagsChanged;
 
-    public LibrarySessionItemViewModel(Session session)
+    public LibrarySessionItemViewModel(Session session, bool isStillOnDevice)
     {
         Session = session;
+        IsStillOnDevice = isStillOnDevice;
         Thumbnail = ThumbnailLoader.Load(session.ThumbnailPath, decodePixelWidth: 320);
         _rating = session.Rating;
         Tags = new ObservableCollection<string>(SplitTags(session.TagsRaw));
@@ -82,6 +86,7 @@ public partial class LibrarySessionItemViewModel : ObservableObject
     public string CapturedDisplay => Session.CaptureTimestamp?.ToString("g") ?? "—";
     public string ExposureDisplay => Session.ExposureRaw is null ? "—" : $"{Session.ExposureRaw}s";
     public string GainDisplay => Session.Gain?.ToString() ?? "—";
+    public string LensDisplay => Session.IrMode ?? "—";
     public string ShotsDisplay => $"{Session.ShotsStacked?.ToString() ?? "?"} / {Session.ShotsTaken?.ToString() ?? "?"}";
     public string SizeDisplay => SizeFormatter.Format(Session.SizeBytes);
 
