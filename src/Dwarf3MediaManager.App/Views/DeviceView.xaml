@@ -70,7 +70,24 @@
                        VerticalAlignment="Center" Opacity="0.7"/>
         </DockPanel>
 
-        <TextBlock Grid.Row="1" Text="{Binding StatusMessage}" Margin="12,8,12,0" Opacity="0.75" TextWrapping="Wrap"/>
+        <StackPanel Grid.Row="1" Margin="12,8,12,0">
+            <TextBlock Text="{Binding StatusMessage}" Opacity="0.75" TextWrapping="Wrap"/>
+            <Grid Margin="0,6,0,0"
+                  Visibility="{Binding IsImportingBatch, Converter={StaticResource BoolToVis}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ProgressBar Grid.Column="0" Minimum="0" Maximum="1" Height="8"
+                             VerticalAlignment="Center"
+                             Value="{Binding OverallImportProgress}"
+                             Style="{StaticResource MaterialDesignLinearProgressBar}"/>
+                <TextBlock Grid.Column="1" Margin="10,0,0,0" MinWidth="42"
+                           VerticalAlignment="Center" TextAlignment="Right"
+                           FontWeight="Medium" FontSize="12"
+                           Text="{Binding OverallImportProgress, StringFormat={}{0:P0}}"/>
+            </Grid>
+        </StackPanel>
 
         <ScrollViewer Grid.Row="2" Margin="4" VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding DisplayedSessions}" Margin="4" VerticalAlignment="Top">
@@ -142,10 +159,19 @@
                                         </Border>
                                     </StackPanel>
 
-                                    <ProgressBar Value="{Binding ImportProgress}" Minimum="0" Maximum="1"
-                                                 Height="4" Style="{StaticResource MaterialDesignLinearProgressBar}"
-                                                 Visibility="{Binding IsImporting, Converter={StaticResource BoolToVis}}"
-                                                 Margin="0,8,0,0"/>
+                                    <Grid Margin="0,8,0,0"
+                                          Visibility="{Binding IsImporting, Converter={StaticResource BoolToVis}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ProgressBar Grid.Column="0" Value="{Binding ImportProgress}" Minimum="0" Maximum="1"
+                                                     Height="6" VerticalAlignment="Center"
+                                                     Style="{StaticResource MaterialDesignLinearProgressBar}"/>
+                                        <TextBlock Grid.Column="1" Margin="8,0,0,0" MinWidth="34"
+                                                   FontSize="10" VerticalAlignment="Center" TextAlignment="Right"
+                                                   Text="{Binding ImportProgress, StringFormat={}{0:P0}}"/>
+                                    </Grid>
                                     <TextBlock Text="{Binding ErrorMessage}"
                                                Foreground="{DynamicResource MaterialDesignValidationErrorBrush}"
                                                FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>

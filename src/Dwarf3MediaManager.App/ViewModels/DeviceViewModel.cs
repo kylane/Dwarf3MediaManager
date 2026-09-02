@@ -35,6 +35,14 @@ public partial class DeviceViewModel(
     [ObservableProperty]
     private string? _statusMessage;
 
+    /// <summary>0–1 progress across the whole current import batch — drives the header progress bar.</summary>
+    [ObservableProperty]
+    private double _overallImportProgress;
+
+    /// <summary>True only while an import batch is running; shows/hides the header progress bar.</summary>
+    [ObservableProperty]
+    private bool _isImportingBatch;
+
     [ObservableProperty]
     private string? _searchText;
 
@@ -132,6 +140,10 @@ public partial class DeviceViewModel(
         }
 
         IsBusy = true;
+        IsImportingBatch = true;
+        OverallImportProgress = 0;
+        var total = items.Count;
+        var completed = 0;
         try
         {
             var albumPath = getSettings().AlbumPath;
@@ -140,8 +152,9 @@ public partial class DeviceViewModel(
             // the rest of this batch and just reuse that choice.
             bool? applyToAllOverwrite = null;
 
-            foreach (var item in items)
+            for (var i = 0; i < items.Count; i++)
             {
+                var item = items[i];
                 item.ErrorMessage = null;
 
                 var overwrite = false;
@@ -164,16 +177,29 @@ public partial class DeviceViewModel(
 
                     if (!overwrite)
                     {
+                        OverallImportProgress = (double)(i + 1) / total;
                         continue;
                     }
                 }
 
+                StatusMessage = $"Importing {i + 1} of {total}: {item.TargetName}...";
+
                 item.IsImporting = true;
-                var progress = new Progress<double>(p => item.ImportProgress = p);
+                item.ImportProgress = 0;
+
+                // Each session's 0–1 progress is folded into the batch-wide fraction so the
+                // header bar advances smoothly across the whole selection, not per file.
+                var itemIndex = i;
+                var progress = new Progress<double>(p =>
+                {
+                    item.ImportProgress = p;
+                    OverallImportProgress = (itemIndex + p) / total;
+                });
                 try
                 {
                     await importer.ImportAsync(item.Scanned, albumPath, progress, deleteSourceAfterImport, overwrite);
                     _sessions.Remove(item);
+                    completed++;
                 }
                 catch (Exception ex)
                 {
@@ -182,8 +208,14 @@ public partial class DeviceViewModel(
                 finally
                 {
                     item.IsImporting = false;
+                    OverallImportProgress = (double)(itemIndex + 1) / total;
                 }
             }
+
+            OverallImportProgress = 1;
+            StatusMessage = completed == total
+                ? $"Imported {completed} session(s)."
+                : $"Imported {completed} of {total} session(s) — {total - completed} skipped or failed.";
 
             ApplyFilterAndSort();
 
@@ -195,6 +227,7 @@ public partial class DeviceViewModel(
         finally
         {
             IsBusy = false;
+            IsImportingBatch = false;
         }
     }
 
