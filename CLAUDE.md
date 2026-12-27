@@ -13,7 +13,7 @@ The on-disk format this app reads is not an official spec — it was reverse-eng
 ```bash
 dotnet build                                                                   # build everything
 dotnet run --project src/Dwarf3MediaManager.App/Dwarf3MediaManager.App.csproj  # run the app
-dotnet test                                                                    # run tests (currently just a placeholder)
+dotnet test                                                                    # run tests
 ```
 
 EF Core migrations (add from repo root; the design-time factory targets a throwaway `design-time-catalog.db`, not a real album):
@@ -26,7 +26,7 @@ There is no CI/lint config in this repo yet — `dotnet build` warnings are the 
 
 ## Architecture
 
-Three projects under `src/`: `Dwarf3MediaManager.Core` (no UI dependencies — models, EF Core catalog, scanning/import logic, settings), `Dwarf3MediaManager.App` (WPF, MVVM), `Dwarf3MediaManager.Core.Tests` (xUnit, currently minimal).
+Three projects under `src/`: `Dwarf3MediaManager.Core` (no UI dependencies — models, EF Core catalog, scanning/import logic, settings), `Dwarf3MediaManager.App` (WPF, MVVM), `Dwarf3MediaManager.Core.Tests` (xUnit: catalog upsert and overwrite-import safety).
 
 ### The album is the source of truth
 
@@ -39,13 +39,19 @@ Three projects under `src/`: `Dwarf3MediaManager.Core` (no UI dependencies — m
 - `SessionImporter` — copies a scanned session's files from device → album (with `IProgress<double>` reporting), then upserts via `SessionMapper`.
 - `AlbumReconciler` — scans the album path itself and catalogs anything sitting there that isn't in the DB yet, without copying (source == destination already). This runs at the top of `LibraryViewModel.LoadAsync`, so sessions dropped into the album folder outside the app still show up in Library.
 
+Overwrite imports build the new copy in `.importing-<name>` beside the old folder and swap it in only when complete, carrying `mineral/` across, so a failed or cancelled copy changes nothing.
+
+### Mineral moon (hero images)
+
+`tools/mineral-moon/mineral_moon.py` is tested processing code: don't change it casually. It also writes `share.png` (2x Lanczos of the vivid result) for the card's "Open share image" button. The App csproj copies it and `requirements.txt` to `mineral-moon/` in the output. `Core/Processing/MineralMoonRunner` runs it (`py -3`, then `python`), writing only into the session's `mineral/` subfolder. `Session.HeroImagePath` is used wherever the file exists (card, preview, Targets view). `UpsertSessionAsync` carries over the user-set fields (`Rating`, `TagsRaw`, `HeroImagePath`); add any new one there too.
+
 ### Core/Catalog — per-call DbContext
 
 `CatalogRepository` takes a `DbContextOptions<Dwarf3DbContext>` (not a `DbContext` instance) and opens a short-lived context per method call. It's held as a long-lived object across the app's lifetime, so don't reintroduce a shared long-lived `DbContext` here — that's the EF Core footgun this pattern avoids in a WPF app with overlapping async calls.
 
 ### App — MVVM, manual composition root, no DI container
 
-`App.xaml.cs.OnStartup` is the entire composition root — it loads settings, builds `CatalogRepository`/`SessionImporter`, constructs `MainViewModel`, and shows `MainWindow`. There's no DI container; wiring changes happen by hand in `MainViewModel` (see `BuildServices`/`ApplySettings`).
+`App.xaml.cs.OnStartup` is the entire composition root — it loads settings, builds `CatalogRepository`/`SessionImporter`, constructs `MainViewModel`, and shows `MainWindow`. It shows `Views/SplashWindow` first and loads the library before the main window (the telescope scan runs after); `LibraryViewModel.LoadStatus` is the splash text, so keep slow load steps off the UI thread and give each one a status. There's no DI container; wiring changes happen by hand in `MainViewModel` (see `BuildServices`/`ApplySettings`).
 
 ViewModels use CommunityToolkit.Mvvm source generators (`[ObservableProperty]`, `[RelayCommand]`) — a `private` field like `_isLoading` generates a public `IsLoading` property, and a method like `LoadAsync()` generates a `LoadCommand`. `DeviceViewModel` exposes a `SessionsImported` event that `MainViewModel` wires to `Library.LoadCommand` so importing on the Device tab refreshes the Library tab.
 

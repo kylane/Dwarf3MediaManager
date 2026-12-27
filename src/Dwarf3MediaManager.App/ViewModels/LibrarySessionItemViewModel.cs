@@ -4,6 +4,7 @@ using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Dwarf3MediaManager.App.Helpers;
 using Dwarf3MediaManager.Core.Models;
+using Dwarf3MediaManager.Core.Processing;
 using Dwarf3MediaManager.Core.Sky;
 
 namespace Dwarf3MediaManager.App.ViewModels;
@@ -11,7 +12,26 @@ namespace Dwarf3MediaManager.App.ViewModels;
 public partial class LibrarySessionItemViewModel : ObservableObject
 {
     public Session Session { get; }
-    public BitmapImage? Thumbnail { get; }
+
+    [ObservableProperty]
+    private BitmapImage? _thumbnail;
+
+    /// <summary>True for moon sessions that have a stack the script can work from.</summary>
+    public bool CanMakeMineralMoon { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMineralMoonIdle))]
+    private bool _isMineralMoonRunning;
+
+    public bool IsMineralMoonIdle => !IsMineralMoonRunning;
+
+    public bool HasHeroImage => Session.GetExistingHeroImagePath() is not null;
+
+    public string ShareImagePath => MineralMoonRunner.GetShareImagePath(Session.ImportedPath);
+    public bool HasShareImage => File.Exists(ShareImagePath);
+
+    /// <summary>Hidden once both images exist; removing the hero image (or losing a file) brings it back.</summary>
+    public bool ShowMineralMoonButton => CanMakeMineralMoon && !(HasHeroImage && HasShareImage);
     public ObservableCollection<string> Tags { get; }
 
     /// <summary>True when a folder matching this session's dedup key is still present on a connected Dwarf3.</summary>
@@ -30,7 +50,9 @@ public partial class LibrarySessionItemViewModel : ObservableObject
     {
         Session = session;
         IsStillOnDevice = isStillOnDevice;
-        Thumbnail = ThumbnailLoader.Load(session.ThumbnailPath, decodePixelWidth: 320);
+        _thumbnail = LoadThumbnail();
+        CanMakeMineralMoon = MineralMoonRunner.IsMoonTarget(session.TargetName) &&
+                             MineralMoonRunner.FindStack(session.ImportedPath) is not null;
         _rating = session.Rating;
         Tags = new ObservableCollection<string>(SplitTags(session.TagsRaw));
     }
@@ -40,6 +62,18 @@ public partial class LibrarySessionItemViewModel : ObservableObject
         Session.Rating = value;
         RatingChanged?.Invoke(this);
     }
+
+    public void SetHeroImage(string? path)
+    {
+        Session.HeroImagePath = path;
+        Thumbnail = LoadThumbnail();
+        OnPropertyChanged(nameof(HasHeroImage));
+        OnPropertyChanged(nameof(HasShareImage));
+        OnPropertyChanged(nameof(ShowMineralMoonButton));
+    }
+
+    private BitmapImage? LoadThumbnail() =>
+        ThumbnailLoader.Load(Session.GetExistingHeroImagePath() ?? Session.ThumbnailPath, decodePixelWidth: 320);
 
     public void AddTag(string tag)
     {
@@ -72,9 +106,14 @@ public partial class LibrarySessionItemViewModel : ObservableObject
             ? []
             : tagsRaw.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    /// <summary>Resolves the full-resolution stacked image for the lightbox, falling back to the thumbnail.</summary>
+    /// <summary>Resolves the lightbox image: the hero if there is one, else the full-resolution stack, else the thumbnail.</summary>
     public string? ResolveFullImagePath()
     {
+        if (Session.GetExistingHeroImagePath() is { } hero)
+        {
+            return hero;
+        }
+
         var fullPath = Path.Combine(Session.ImportedPath, "stacked.jpg");
         return File.Exists(fullPath) ? fullPath : Session.ThumbnailPath;
     }

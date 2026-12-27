@@ -85,6 +85,44 @@ public partial class LibraryView : UserControl
         TryStart("https://app.astrobin.com/");
     }
 
+    private async void MineralMoonButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: LibrarySessionItemViewModel item } &&
+            DataContext is LibraryViewModel library)
+        {
+            await library.CreateMineralMoonAsync(item);
+        }
+    }
+
+    private async void RemoveHeroButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: LibrarySessionItemViewModel item } &&
+            DataContext is LibraryViewModel library)
+        {
+            await library.RemoveHeroImageAsync(item);
+        }
+    }
+
+    private void OpenShareImageButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: LibrarySessionItemViewModel item })
+        {
+            return;
+        }
+
+        if (!File.Exists(item.ShareImagePath))
+        {
+            if (DataContext is LibraryViewModel library)
+            {
+                library.ErrorMessage = "The share image is no longer there. Run Mineral moon again to remake it.";
+            }
+
+            return;
+        }
+
+        ShellFolderSelector.SelectInExplorer(item.ShareImagePath);
+    }
+
     private void RevealInExplorer_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: LibrarySessionItemViewModel item })

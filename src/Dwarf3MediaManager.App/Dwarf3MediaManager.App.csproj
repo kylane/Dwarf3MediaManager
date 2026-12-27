@@ -17,6 +17,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="..\..\tools\mineral-moon\mineral_moon.py;..\..\tools\mineral-moon\requirements.txt">
+      <Link>mineral-moon\%(FileName)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
     <Resource Include="Assets\dwarf-logo.png"/>
   </ItemGroup>
 

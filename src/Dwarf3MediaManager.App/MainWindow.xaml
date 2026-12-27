@@ -13,7 +13,7 @@
         Background="{DynamicResource MaterialDesignPaper}"
         FontFamily="{materialDesign:MaterialDesignFont}"
         Title="Dwarf3 Media Manager" Height="720" Width="1180"
-        Loaded="Window_Loaded" PreviewKeyDown="Window_PreviewKeyDown">
+        PreviewKeyDown="Window_PreviewKeyDown">
     <Grid>
         <Image Source="{Binding BackgroundImage}" Stretch="UniformToFill"/>
         <Rectangle Fill="#66000000"/>

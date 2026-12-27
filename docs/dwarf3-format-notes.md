@@ -38,6 +38,9 @@ DWARF_RAW_{TELE|WIDE}_{TARGET}(N)_EXP_{exp}_GAIN_{gain}_{yyyy-MM-dd-HH-mm-ss-fff
 captures). A couple were **completely empty** (0 bytes, no files at all). None of these cases should
 throw — they're normal, expected states, not errors.
 
+The app (not the telescope) may add a `mineral/` subfolder to a session in the album, holding
+mineral moon output (`hero.jpg`, `share.png`, plus PNG/TIFF).
+
 ## Mosaic session contents
 
 ```

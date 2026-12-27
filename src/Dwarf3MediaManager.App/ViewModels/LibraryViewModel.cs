@@ -5,12 +5,19 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Dwarf3MediaManager.Core.Catalog;
 using Dwarf3MediaManager.Core.Import;
+using Dwarf3MediaManager.Core.Processing;
 using Dwarf3MediaManager.Core.Settings;
 
 namespace Dwarf3MediaManager.App.ViewModels;
 
 public partial class LibraryViewModel(CatalogRepository repository, Func<AppSettings> getSettings) : ObservableObject
 {
+    /// <summary>
+    /// Session folders with a mineral moon run in flight. Static so that neither a Refresh nor a
+    /// settings change (which rebuilds this view model) lets a second run start on the same folder.
+    /// </summary>
+    private static readonly HashSet<string> MineralMoonsRunning = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly List<LibrarySessionItemViewModel> _sessions = [];
     private DispatcherTimer? _errorAutoDismissTimer;
 
@@ -24,6 +31,10 @@ public partial class LibraryViewModel(CatalogRepository repository, Func<AppSett
 
     [ObservableProperty]
     private bool _isLoading;
+
+    /// <summary>What LoadAsync is doing right now — shown on the splash screen.</summary>
+    [ObservableProperty]
+    private string? _loadStatus;
 
     [ObservableProperty]
     private string? _errorMessage;
@@ -85,14 +96,17 @@ public partial class LibraryViewModel(CatalogRepository repository, Func<AppSett
 
             // Catch up on anything already sitting in the album folder but not yet in the catalog
             // (e.g. sessions copied there before this app existed).
-            await AlbumReconciler.ReconcileAsync(settings.AlbumPath, repository);
+            // Each step runs off the UI thread: SQLite and the file system are effectively synchronous.
+            LoadStatus = "Checking the album for new sessions…";
+            await Task.Run(() => AlbumReconciler.ReconcileAsync(settings.AlbumPath, repository));
 
-            var sessions = await repository.GetAllSessionsAsync();
+            LoadStatus = "Reading the catalog…";
+            var sessions = await Task.Run(() => repository.GetAllSessionsAsync());
 
             // Prune catalog rows whose folder is no longer on disk (renamed, deleted, or replaced
             // by a later re-capture with a new timestamped folder name) — nothing else ever
             // removes these, so a stale row would otherwise render as a tile forever.
-            var missing = sessions.Where(s => !Directory.Exists(s.ImportedPath)).ToList();
+            var missing = await Task.Run(() => sessions.Where(s => !Directory.Exists(s.ImportedPath)).ToList());
             if (missing.Count > 0)
             {
                 await repository.DeleteSessionsAsync(missing.Select(s => s.Id));
@@ -105,12 +119,30 @@ public partial class LibraryViewModel(CatalogRepository repository, Func<AppSett
 
             // If a Dwarf3 is currently connected, flag sessions whose original capture is still
             // sitting on it — a folder-name-only scan, not the full per-session parse.
-            var deviceRoot = string.IsNullOrWhiteSpace(settings.DevicePath)
-                ? Dwarf3SessionScanner.DetectDeviceRoots().FirstOrDefault()
-                : settings.DevicePath;
-            var onDeviceKeys = deviceRoot is not null
-                ? Dwarf3SessionScanner.GetDedupKeysOnDevice(deviceRoot).ToHashSet()
-                : new HashSet<string>();
+            LoadStatus = "Looking for the telescope…";
+            var onDeviceKeys = await Task.Run(() =>
+            {
+                var deviceRoot = string.IsNullOrWhiteSpace(settings.DevicePath)
+                    ? Dwarf3SessionScanner.DetectDeviceRoots().FirstOrDefault()
+                    : settings.DevicePath;
+                return deviceRoot is not null
+                    ? Dwarf3SessionScanner.GetDedupKeysOnDevice(deviceRoot).ToHashSet()
+                    : new HashSet<string>();
+            });
+
+            // Item view models decode their thumbnails (frozen bitmaps), so build them off the UI thread too.
+            var thumbnailProgress = new Progress<int>(done => LoadStatus = $"Loading thumbnails… {done} of {sessions.Count}");
+            var items = await Task.Run(() => sessions.Select((session, index) =>
+            {
+                if (index % 5 == 0)
+                {
+                    ((IProgress<int>)thumbnailProgress).Report(index);
+                }
+
+                return new LibrarySessionItemViewModel(session, onDeviceKeys.Contains(session.DedupKey));
+            }).ToList());
+
+            LoadStatus = "Building the library view…";
 
             foreach (var item in _sessions)
             {
@@ -119,9 +151,9 @@ public partial class LibraryViewModel(CatalogRepository repository, Func<AppSett
             }
 
             _sessions.Clear();
-            foreach (var session in sessions)
+            foreach (var item in items)
             {
-                var item = new LibrarySessionItemViewModel(session, onDeviceKeys.Contains(session.DedupKey));
+                item.IsMineralMoonRunning = MineralMoonsRunning.Contains(item.Session.ImportedPath);
                 item.RatingChanged += OnItemRatingChanged;
                 item.TagsChanged += OnItemTagsChanged;
                 _sessions.Add(item);
@@ -136,6 +168,74 @@ public partial class LibraryViewModel(CatalogRepository repository, Func<AppSett
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    public async Task CreateMineralMoonAsync(LibrarySessionItemViewModel item)
+    {
+        var folder = item.Session.ImportedPath;
+        if (!MineralMoonsRunning.Add(folder))
+        {
+            return;
+        }
+
+        item.IsMineralMoonRunning = true;
+        ErrorMessage = null;
+        try
+        {
+            var script = Path.Combine(AppContext.BaseDirectory, "mineral-moon", "mineral_moon.py");
+            var result = await MineralMoonRunner.RunAsync(folder, script);
+            await repository.SetHeroImageAsync(item.Session.Id, result.HeroImagePath);
+            ShowHeroImage(folder, result.HeroImagePath);
+
+            if (result.Warnings.Count > 0)
+            {
+                ErrorMessage = $"Mineral moon made, with a warning: {string.Join(" ", result.Warnings)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Mineral moon failed for {item.TargetName} ({item.CapturedDisplay}): {ex.Message}";
+        }
+        finally
+        {
+            MineralMoonsRunning.Remove(folder);
+            foreach (var current in ItemsFor(folder))
+            {
+                current.IsMineralMoonRunning = false;
+            }
+        }
+    }
+
+    /// <summary>Goes back to the original thumbnail. The generated files stay in the session folder.</summary>
+    public async Task RemoveHeroImageAsync(LibrarySessionItemViewModel item)
+    {
+        try
+        {
+            await repository.SetHeroImageAsync(item.Session.Id, null);
+            ShowHeroImage(item.Session.ImportedPath, null);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Couldn't remove the hero image: {ex.Message}";
+        }
+    }
+
+    // Looked up by folder because a Refresh during a run replaces the item view models.
+    private IEnumerable<LibrarySessionItemViewModel> ItemsFor(string folder) =>
+        _sessions.Where(s => string.Equals(s.Session.ImportedPath, folder, StringComparison.OrdinalIgnoreCase));
+
+    private void ShowHeroImage(string folder, string? heroImagePath)
+    {
+        foreach (var item in ItemsFor(folder))
+        {
+            item.SetHeroImage(heroImagePath);
+        }
+
+        // Session cards update themselves; target cards are built once, so rebuild them.
+        if (IsTargetView)
+        {
+            ApplyFilterAndSort();
         }
     }
 

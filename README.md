@@ -16,6 +16,7 @@ Your album folder (a plain directory of session folders plus a SQLite catalog) i
 - **Star ratings & tags** on every session, plus free-text search across target, camera, status, and tags.
 - **Targets view** — fold the whole library into one card per target, showing total integration time, session count, and best rating, right from the sort dropdown.
 - **In-window full-size preview** — click any thumbnail to see the stacked image at full resolution without leaving the app.
+- **Mineral moon** — on a moon session with a FITS stack, one button makes a colour-enhanced image and uses it as the session's picture. Output goes in a `mineral` subfolder, including a 2x upscaled `share.png` that **Open share image** shows in Explorer; the telescope's files are left alone, and you can switch back at any time. The button hides once the images exist; remove the hero image to make them again. Needs Python 3: `py -3 -m pip install -r tools/mineral-moon/requirements.txt`.
 - **Reveal in Explorer** — jump straight to a session's folder in the album, scrolled into view, from its card.
 - **Self-healing catalog** — sessions whose folder has vanished (renamed, deleted, replaced by a re-capture) get pruned automatically on refresh, with a dismissable banner telling you what happened.
 - **Your own captures as backgrounds** — the app's background art shuffles between bundled space-telescope imagery and your own stacked images.

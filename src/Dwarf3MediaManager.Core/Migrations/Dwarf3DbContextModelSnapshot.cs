@@ -49,6 +49,9 @@ namespace Dwarf3MediaManager.Core.Migrations
                     b.Property<int?>("Gain")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("HeroImagePath")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ImportStatus")
                         .IsRequired()
                         .HasColumnType("TEXT");

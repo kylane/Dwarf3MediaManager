@@ -56,4 +56,10 @@ public class Session
 
     /// <summary>User-set free-form tags, stored semicolon-separated (e.g. "favorite;reprocess").</summary>
     public string? TagsRaw { get; set; }
+
+    /// <summary>A processed image (e.g. mineral moon) the user made for this session, shown in place of the telescope's.</summary>
+    public string? HeroImagePath { get; set; }
+
+    /// <summary>HeroImagePath, but only while that file is actually on disk.</summary>
+    public string? GetExistingHeroImagePath() => File.Exists(HeroImagePath) ? HeroImagePath : null;
 }

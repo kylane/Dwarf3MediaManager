@@ -14,14 +14,6 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
-    private async void Window_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is MainViewModel viewModel)
-        {
-            await viewModel.InitializeCommand.ExecuteAsync(null);
-        }
-    }
-
     private void PreviewOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (DataContext is MainViewModel viewModel)

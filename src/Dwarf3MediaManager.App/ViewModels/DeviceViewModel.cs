@@ -87,9 +87,13 @@ public partial class DeviceViewModel(
             var scanned = await Dwarf3SessionScanner.ScanAsync(root);
             var existingKeys = await repository.GetAllDedupKeysAsync();
 
-            foreach (var session in scanned)
+            // Thumbnails are read over USB, so decode them off the UI thread.
+            var items = await Task.Run(() => scanned
+                .Select(session => new DeviceSessionItemViewModel(session, existingKeys.Contains(session.DedupKey)))
+                .ToList());
+
+            foreach (var item in items)
             {
-                var item = new DeviceSessionItemViewModel(session, existingKeys.Contains(session.DedupKey));
                 item.SelectionChanged += OnItemSelectionChanged;
                 _sessions.Add(item);
             }

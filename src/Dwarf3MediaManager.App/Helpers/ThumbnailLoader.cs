@@ -17,6 +17,7 @@ public static class ThumbnailLoader
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache; // hero images are rewritten in place
             bitmap.UriSource = new Uri(path, UriKind.Absolute);
             bitmap.DecodePixelWidth = decodePixelWidth;
             bitmap.EndInit();

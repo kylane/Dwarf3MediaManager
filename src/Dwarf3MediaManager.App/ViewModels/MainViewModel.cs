@@ -54,8 +54,8 @@ public partial class MainViewModel : ObservableObject
         Device.SessionsImported += async () => await Library.LoadCommand.ExecuteAsync(null);
     }
 
-    [RelayCommand]
-    public async Task InitializeAsync()
+    /// <summary>Reloads both tabs after a settings change; startup does its own loading in App.</summary>
+    private async Task InitializeAsync()
     {
         await Library.LoadCommand.ExecuteAsync(null);
         await Device.RefreshCommand.ExecuteAsync(null);
@@ -67,6 +67,7 @@ public partial class MainViewModel : ObservableObject
         var bitmap = new BitmapImage();
         bitmap.BeginInit();
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
         bitmap.UriSource = new Uri(imagePath, UriKind.Absolute);
         bitmap.EndInit();
         bitmap.Freeze();

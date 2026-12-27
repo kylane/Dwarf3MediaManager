@@ -33,6 +33,11 @@ public class CatalogRepository(DbContextOptions<Dwarf3DbContext> options)
             // incoming (unsaved, Id-less) session has to inherit the existing row's Id before
             // its other fields get copied over.
             session.Id = existing.Id;
+
+            // A freshly scanned session knows nothing about what the user set, so carry it over.
+            session.Rating = existing.Rating;
+            session.TagsRaw = existing.TagsRaw;
+            session.HeroImagePath = existing.HeroImagePath;
             db.Entry(existing).CurrentValues.SetValues(session);
         }
 
@@ -74,6 +79,19 @@ public class CatalogRepository(DbContextOptions<Dwarf3DbContext> options)
         }
 
         session.TagsRaw = tagsRaw;
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task SetHeroImageAsync(int sessionId, string? heroImagePath, CancellationToken ct = default)
+    {
+        await using var db = new Dwarf3DbContext(options);
+        var session = await db.Sessions.FindAsync([sessionId], ct);
+        if (session is null)
+        {
+            return;
+        }
+
+        session.HeroImagePath = heroImagePath;
         await db.SaveChangesAsync(ct);
     }
 

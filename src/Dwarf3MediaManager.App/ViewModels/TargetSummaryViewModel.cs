@@ -26,11 +26,13 @@ public class TargetSummaryViewModel
         TotalIntegrationSeconds = sessions.Sum(s => (s.ExposureSeconds ?? 0) * (s.ShotsStacked ?? 0));
 
         var representative = sessions
-            .Where(s => s.ThumbnailPath is not null)
-            .OrderByDescending(s => s.Rating)
-            .ThenByDescending(s => s.CaptureTimestamp)
+            .Select(s => (Session: s, Hero: s.GetExistingHeroImagePath()))
+            .Where(s => (s.Hero ?? s.Session.ThumbnailPath) is not null)
+            .OrderByDescending(s => s.Hero is not null)
+            .ThenByDescending(s => s.Session.Rating)
+            .ThenByDescending(s => s.Session.CaptureTimestamp)
             .FirstOrDefault();
-        Thumbnail = ThumbnailLoader.Load(representative?.ThumbnailPath, decodePixelWidth: 320);
+        Thumbnail = ThumbnailLoader.Load(representative.Hero ?? representative.Session?.ThumbnailPath, decodePixelWidth: 320);
     }
 
     public string TotalIntegrationDisplay
