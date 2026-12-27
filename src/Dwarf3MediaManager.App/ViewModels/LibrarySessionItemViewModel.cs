@@ -16,6 +16,10 @@ public partial class LibrarySessionItemViewModel : ObservableObject
     [ObservableProperty]
     private BitmapImage? _thumbnail;
 
+    /// <summary>The telescope's 16-bit FITS stack, if the session has one.</summary>
+    public string? StackPath { get; }
+    public bool HasStack => StackPath is not null;
+
     /// <summary>True for moon sessions that have a stack the script can work from.</summary>
     public bool CanMakeMineralMoon { get; }
 
@@ -51,8 +55,8 @@ public partial class LibrarySessionItemViewModel : ObservableObject
         Session = session;
         IsStillOnDevice = isStillOnDevice;
         _thumbnail = LoadThumbnail();
-        CanMakeMineralMoon = MineralMoonRunner.IsMoonTarget(session.TargetName) &&
-                             MineralMoonRunner.FindStack(session.ImportedPath) is not null;
+        StackPath = MineralMoonRunner.FindStack(session.ImportedPath);
+        CanMakeMineralMoon = HasStack && MineralMoonRunner.IsMoonTarget(session.TargetName);
         _rating = session.Rating;
         Tags = new ObservableCollection<string>(SplitTags(session.TagsRaw));
     }

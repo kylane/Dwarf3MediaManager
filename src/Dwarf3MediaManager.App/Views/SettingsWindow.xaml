@@ -9,10 +9,12 @@
         TextElement.FontSize="13"
         Background="{DynamicResource MaterialDesignPaper}"
         FontFamily="{materialDesign:MaterialDesignFont}"
-        Title="Settings" Height="280" Width="560"
+        Title="Settings" Height="440" Width="560"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <Grid Margin="24">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -45,7 +47,33 @@
             </DockPanel>
         </StackPanel>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="2" Margin="0,16,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource MaterialDesignOutlinedButton}"
+                        Margin="8,0,0,0" Command="{Binding BrowseAstroWizardPathCommand}">
+                    <materialDesign:PackIcon Kind="FolderOpen"/>
+                </Button>
+                <TextBox Text="{Binding AstroWizardPath, UpdateSourceTrigger=PropertyChanged}"
+                         materialDesign:HintAssist.Hint="AstroWizard program (optional)"
+                         materialDesign:HintAssist.HelperText="Leave blank to use AstroWizard.exe in the album folder"
+                         Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+            </DockPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Row="3" Margin="0,16,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource MaterialDesignOutlinedButton}"
+                        Margin="8,0,0,0" Command="{Binding BrowseStackingWizardPathCommand}">
+                    <materialDesign:PackIcon Kind="FolderOpen"/>
+                </Button>
+                <TextBox Text="{Binding StackingWizardPath, UpdateSourceTrigger=PropertyChanged}"
+                         materialDesign:HintAssist.Hint="StackingWizard program (optional)"
+                         materialDesign:HintAssist.HelperText="Leave blank to use StackingWizard.exe in the album folder"
+                         Style="{StaticResource MaterialDesignOutlinedTextBox}"/>
+            </DockPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="CANCEL" Style="{StaticResource MaterialDesignFlatButton}" Margin="0,0,8,0" Click="Cancel_Click"/>
             <Button Content="SAVE" Style="{StaticResource MaterialDesignRaisedButton}" IsDefault="True" Click="Save_Click"/>
         </StackPanel>

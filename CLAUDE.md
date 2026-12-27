@@ -45,6 +45,10 @@ Overwrite imports build the new copy in `.importing-<name>` beside the old folde
 
 `tools/mineral-moon/mineral_moon.py` is tested processing code: don't change it casually. It also writes `share.png` (2x Lanczos of the vivid result) for the card's "Open share image" button. The App csproj copies it and `requirements.txt` to `mineral-moon/` in the output. `Core/Processing/MineralMoonRunner` runs it (`py -3`, then `python`), writing only into the session's `mineral/` subfolder. `Session.HeroImagePath` is used wherever the file exists (card, preview, Targets view). `UpsertSessionAsync` carries over the user-set fields (`Rating`, `TagsRaw`, `HeroImagePath`); add any new one there too.
 
+### External tools
+
+`Core/Tools/ExternalTools` locates AstroWizard/StackingWizard (Settings path, else the album folder). AstroWizard takes a file path argument; StackingWizard takes none, so its `%APPDATA%` settings file is edited (only `last_folder`/`last_place`) before launch.
+
 ### Core/Catalog — per-call DbContext
 
 `CatalogRepository` takes a `DbContextOptions<Dwarf3DbContext>` (not a `DbContext` instance) and opens a short-lived context per method call. It's held as a long-lived object across the app's lifetime, so don't reintroduce a shared long-lived `DbContext` here — that's the EF Core footgun this pattern avoids in a WPF app with overlapping async calls.

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -7,6 +8,7 @@ using Dwarf3MediaManager.Core.Catalog;
 using Dwarf3MediaManager.Core.Import;
 using Dwarf3MediaManager.Core.Processing;
 using Dwarf3MediaManager.Core.Settings;
+using Dwarf3MediaManager.Core.Tools;
 
 namespace Dwarf3MediaManager.App.ViewModels;
 
@@ -218,6 +220,53 @@ public partial class LibraryViewModel(CatalogRepository repository, Func<AppSett
         catch (Exception ex)
         {
             ErrorMessage = $"Couldn't remove the hero image: {ex.Message}";
+        }
+    }
+
+    public void OpenInAstroWizard(LibrarySessionItemViewModel item)
+    {
+        if (item.StackPath is not null)
+        {
+            Launch("AstroWizard", getSettings().AstroWizardPath, ExternalTools.AstroWizardExe, item.StackPath);
+        }
+    }
+
+    public void OpenInStackingWizard(LibrarySessionItemViewModel item) =>
+        Launch("StackingWizard", getSettings().StackingWizardPath, ExternalTools.StackingWizardExe, argument: null,
+            beforeStart: () => ExternalTools.SetStackingWizardFolder(
+                ExternalTools.StackingWizardSettingsPath, item.Session.ImportedPath));
+
+    private void Launch(string name, string? configuredPath, string exeName, string? argument, Action? beforeStart = null)
+    {
+        var exe = ExternalTools.ResolvePath(configuredPath, getSettings().AlbumPath, exeName);
+        if (!File.Exists(exe))
+        {
+            ErrorMessage = $"{name} wasn't found at {exe}. Set its location in Settings.";
+            return;
+        }
+
+        try
+        {
+            try
+            {
+                beforeStart?.Invoke();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                ErrorMessage = $"{name} will open, but its starting folder couldn't be set: {ex.Message}";
+            }
+
+            var startInfo = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)! };
+            if (argument is not null)
+            {
+                startInfo.ArgumentList.Add(argument);
+            }
+
+            using var process = Process.Start(startInfo);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Couldn't start {name}: {ex.Message}";
         }
     }
 

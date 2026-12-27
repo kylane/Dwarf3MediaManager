@@ -14,17 +14,47 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string? _devicePath;
 
+    [ObservableProperty]
+    private string? _astroWizardPath;
+
+    [ObservableProperty]
+    private string? _stackingWizardPath;
+
     public SettingsViewModel(AppSettings settings)
     {
         _albumPath = settings.AlbumPath;
         _devicePath = settings.DevicePath;
+        _astroWizardPath = settings.AstroWizardPath;
+        _stackingWizardPath = settings.StackingWizardPath;
     }
 
     public AppSettings ToAppSettings() => new()
     {
         AlbumPath = AlbumPath,
         DevicePath = string.IsNullOrWhiteSpace(DevicePath) ? null : DevicePath,
+        AstroWizardPath = string.IsNullOrWhiteSpace(AstroWizardPath) ? null : AstroWizardPath,
+        StackingWizardPath = string.IsNullOrWhiteSpace(StackingWizardPath) ? null : StackingWizardPath,
     };
+
+    [RelayCommand]
+    private void BrowseAstroWizardPath() =>
+        AstroWizardPath = BrowseForProgram("Choose AstroWizard", AstroWizardPath) ?? AstroWizardPath;
+
+    [RelayCommand]
+    private void BrowseStackingWizardPath() =>
+        StackingWizardPath = BrowseForProgram("Choose StackingWizard", StackingWizardPath) ?? StackingWizardPath;
+
+    private string? BrowseForProgram(string title, string? current)
+    {
+        var dialog = new OpenFileDialog { Title = title, Filter = "Programs (*.exe)|*.exe" };
+        var folder = string.IsNullOrWhiteSpace(current) ? AlbumPath : Path.GetDirectoryName(current);
+        if (Directory.Exists(folder))
+        {
+            dialog.InitialDirectory = folder;
+        }
+
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
 
     [RelayCommand]
     private void BrowseAlbumPath()

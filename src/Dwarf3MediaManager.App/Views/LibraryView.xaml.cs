@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -71,18 +70,22 @@ public partial class LibraryView : UserControl
         textBox.Text = string.Empty;
     }
 
-    private void AstroBinButton_Click(object sender, RoutedEventArgs e)
+    private void AstroWizardButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: LibrarySessionItemViewModel item })
+        if (sender is FrameworkElement { DataContext: LibrarySessionItemViewModel item } &&
+            DataContext is LibraryViewModel library)
         {
-            return;
+            library.OpenInAstroWizard(item);
         }
+    }
 
-        // We don't have AstroBin API credentials wired up, so this opens the upload page and
-        // reveals the session folder instead of actually uploading — a manual-drag-and-drop
-        // shortcut rather than a real integration.
-        TryStart(item.Session.ImportedPath);
-        TryStart("https://app.astrobin.com/");
+    private void StackingWizardButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: LibrarySessionItemViewModel item } &&
+            DataContext is LibraryViewModel library)
+        {
+            library.OpenInStackingWizard(item);
+        }
     }
 
     private async void MineralMoonButton_Click(object sender, RoutedEventArgs e)
@@ -148,17 +151,5 @@ public partial class LibraryView : UserControl
         // view, rather than navigating into it — lets the user see it in context among the rest
         // of the library.
         ShellFolderSelector.SelectInExplorer(item.Session.ImportedPath);
-    }
-
-    private static void TryStart(string target)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
-        }
-        catch
-        {
-            // Best-effort convenience action — nothing to recover if the shell can't open it.
-        }
     }
 }
